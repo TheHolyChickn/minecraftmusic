@@ -48,12 +48,13 @@ class MusicControlScreen : Screen(Component.literal("Music Player")) {
     }
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta)
 
         // Keep the button label in sync with actual playback state, in case
         // it changed from outside this screen (e.g. via keybind, or from
         // another app entirely).
         playPauseButton.message = Component.literal(playPauseLabel())
+
+        super.extractRenderState(graphics, mouseX, mouseY, delta)
 
         val track = MediaBridge.current()
         val label = if (track.title.isEmpty()) "Nothing playing" else "${track.title} \u2014 ${track.artist}"

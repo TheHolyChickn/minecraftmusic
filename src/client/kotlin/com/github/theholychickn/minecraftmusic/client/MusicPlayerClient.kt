@@ -1,15 +1,19 @@
 package com.github.theholychickn.minecraftmusic.client
 
+import com.github.theholychickn.minecraftmusic.client.core.LibrarianParser
 import com.github.theholychickn.minecraftmusic.client.core.MediaBridge
 import com.github.theholychickn.minecraftmusic.client.hud.MusicControlScreen
 import com.github.theholychickn.minecraftmusic.client.hud.MusicHud
+import com.mojang.authlib.minecraft.client.MinecraftClient
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.inventory.MerchantScreen
 import net.minecraft.resources.Identifier
 import org.lwjgl.glfw.GLFW
 
@@ -27,6 +31,9 @@ object MusicPlayerClient : ClientModInitializer {
 	override fun onInitializeClient() {
 		MediaBridge.start()
 		MusicHud.register()
+		LibrarianHud.register()
+		RequestTradeCommand.register()
+		DropTradeCommand.register()
 
 		keyPlayPause = registerKey("Play/Pause", GLFW.GLFW_KEY_F9)
 		keyNext = registerKey("Next", GLFW.GLFW_KEY_F10)

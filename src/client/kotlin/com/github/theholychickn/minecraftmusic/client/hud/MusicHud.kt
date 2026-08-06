@@ -2,6 +2,7 @@ package com.github.theholychickn.minecraftmusic.client.hud
 
 import com.github.theholychickn.minecraftmusic.client.core.MediaBridge
 import com.github.theholychickn.minecraftmusic.client.data.PlaybackStatus
+import com.mojang.authlib.minecraft.client.MinecraftClient
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
@@ -34,7 +35,7 @@ object MusicHud {
     private const val HOLD_MS = 1200L
     private const val PIXELS_PER_SEC = 30.0
 
-    private val TITLE_COLOR = 0xFFFFFFFF.toInt()
+    // private val TITLE_COLOR = 0xFFFFFFFF.toInt()
     private val ARTIST_COLOR = 0xFFA0A0A0.toInt()
 
     private var lastTitle: String? = null
@@ -71,11 +72,11 @@ object MusicHud {
 
         if (titleWidth <= boxWidth) {
             val x = (screenWidth - titleWidth) / 2
-            graphics.text(font, track.title, x, titleY, TITLE_COLOR, true)
+            graphics.text(font, track.title, x, titleY, track.color.toInt(), true)
         } else {
             val offset = scrollOffset(titleWidth - boxWidth)
             graphics.enableScissor(boxX, titleY, boxX + boxWidth, titleY + font.lineHeight)
-            graphics.text(font, track.title, boxX - offset.toInt(), titleY, TITLE_COLOR, true)
+            graphics.text(font, track.title, boxX - offset.toInt(), titleY, track.color.toInt(), true)
             graphics.disableScissor()
         }
 
@@ -83,7 +84,7 @@ object MusicHud {
             val artistWidth = font.width(track.artist)
             val artistX = (screenWidth - artistWidth) / 2
             val artistY = titleY + font.lineHeight + LINE_GAP
-            graphics.text(font, track.artist, artistX, artistY, ARTIST_COLOR, true)
+            graphics.text(font, track.artist, artistX, artistY, track.color.toInt(), true)
         }
     }
 

@@ -2,9 +2,12 @@ package com.github.theholychickn.minecraftmusic.client.core
 
 import com.github.theholychickn.minecraftmusic.client.data.PlaybackStatus
 import com.github.theholychickn.minecraftmusic.client.data.TrackInfo
+import java.awt.image.BufferedImage
+import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import javax.imageio.ImageIO
 
 /**
  * Bridges to any MPRIS-compatible player via the `playerctl` CLI, instead of
@@ -22,6 +25,7 @@ object MediaBridge {
     }
 
     private val currentTrack = AtomicReference(TrackInfo.EMPTY)
+    private val lastTrack = AtomicReference(TrackInfo.EMPTY)
 
     // unlikely to appear inside real metadata, used to split the format string
     private const val DELIM = "\u241F"
@@ -76,7 +80,7 @@ object MediaBridge {
 
     // polls for track info
     private fun poll() {
-        val format = listOf("{{status}}", "{{title}}", "{{artist}}").joinToString(DELIM)
+        val format = listOf("{{status}}", "{{title}}", "{{artist}}", "{{mpris:artUrl}}").joinToString(DELIM)
         val process = ProcessBuilder("playerctl", "metadata", "--format", format)
             .redirectErrorStream(true)
             .start()
@@ -96,7 +100,7 @@ object MediaBridge {
         }
 
         val parts = output.split(DELIM)
-        val status = parts.getOrNull(0)?.trim().orEmpty().trim().run {
+        val status = parts.getOrNull(0)?.trim().orEmpty().lowercase().run {
             when (this) {
                 "playing" -> PlaybackStatus.PLAYING
                 "paused" -> PlaybackStatus.PAUSED
@@ -106,7 +110,43 @@ object MediaBridge {
         }
         val title = parts.getOrNull(1)?.trim().orEmpty()
         val artist = parts.getOrNull(2)?.trim().orEmpty()
+        val artUrl = parts.getOrNull(3)?.trim().orEmpty().drop(7) // returns with the prefix file://
 
-        currentTrack.set(TrackInfo(title, artist, status))
+        val last = lastTrack.get()
+
+        if (last.title != title && last.artist != artist) {
+            lastTrack.set(currentTrack.get())
+            currentTrack.set(TrackInfo(title, artist, status, toColor(File(artUrl))))
+        }
+    }
+
+    private fun toColor(file: File): Long {
+        val image: BufferedImage = ImageIO.read(file)
+            ?:throw IllegalArgumentException("Could not read image: ${file.path}")
+
+        var redSum = 0L
+        var greenSum = 0L
+        var blueSum = 0L
+        val pixelCount = image.width.toLong() * image.height.toLong()
+
+        for (y in 0 until image.height) {
+            for (x in 0 until image.width) {
+                val pixel = image.getRGB(x, y)
+
+                val red = (pixel shr 16) and 0xFF
+                val green = (pixel shr 8) and 0xFF
+                val blue = pixel and 0xFF
+
+                redSum += red
+                greenSum += green
+                blueSum += blue
+            }
+        }
+
+        val avgRed = (redSum / pixelCount)
+        val avgGreen = (greenSum / pixelCount)
+        val avgBlue = (blueSum / pixelCount)
+
+        return (0xFFL shl 24) or (avgRed shl 16) or (avgGreen shl 8) or avgBlue
     }
 }
