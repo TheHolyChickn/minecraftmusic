@@ -17,6 +17,8 @@ import kotlin.streams.toList
  * `/requesttrade <enchantment id>` — e.g. `/requesttrade minecraft:sharpness`.
  * Resolves the enchantment's max level via the registry and adds it to
  * LibrarianParser.requestTrades so LibrarianHud starts watching for it.
+ * Also persisted to config so the watch list survives a restart — see
+ * LibrarianParser.syncRequestedEnchantmentsToConfig().
  *
  * API NOTES:
  *  - Enchantments are data-driven (per-world registry, not a fixed built-in
@@ -70,6 +72,7 @@ object RequestTradeCommand {
         // letting duplicates pile up.
         LibrarianParser.requestTrades.removeAll { it.enchantment.value() === holder.value() }
         LibrarianParser.requestTrades.add(request)
+        LibrarianParser.syncRequestedEnchantmentsToConfig()
 
         player.sendSystemMessage(Component.literal("Watching for ${request.displayName()}"))
     }

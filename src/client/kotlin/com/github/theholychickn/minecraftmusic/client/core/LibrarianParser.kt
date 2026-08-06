@@ -1,9 +1,15 @@
 package com.github.theholychickn.minecraftmusic.client.core
 
+import com.github.theholychickn.minecraftmusic.client.config.AddonsConfig
+import com.github.theholychickn.minecraftmusic.client.config.RequestedEnchantmentEntry
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.MerchantScreen
 import net.minecraft.core.Holder
+import net.minecraft.core.HolderLookup
 import net.minecraft.core.component.DataComponents
+import net.minecraft.core.registries.Registries
+import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceKey
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.enchantment.Enchantment
@@ -40,6 +46,36 @@ object LibrarianParser {
     private fun accessTrades(offers: List<MerchantOffer>): Map<ItemStack, ItemStack> = offers.associate { offer ->
         (if (offer.baseCostA.item == Items.EMERALD) offer.baseCostA else offer.costB) to offer.result
     }
+
+    /**
+     * Pushes the current watch list out to the config file as (id, level)
+     * pairs. Call this any time requestTrades is added to or removed from
+     * (see RequestTradeCommand / DropTradeCommand), so watched
+     * enchantments survive a restart.
+     */
+    fun syncRequestedEnchantmentsToConfig() {
+        AddonsConfig.data.requestedEnchantments = requestTrades.mapNotNull { it.toConfigEntry() }.toMutableList()
+        AddonsConfig.save()
+    }
+
+    /**
+     * Resolves the persisted (id, level) pairs from config back into live
+     * Holders and loads them into requestTrades. Needs a registry lookup,
+     * which is only available once a world is joined — call this once per
+     * session as soon as the player exists, same timing constraint
+     * RequestTradeCommand already works around. Overwrites whatever is
+     * currently in requestTrades, so only call this on session start,
+     * not after the player has already been actively adding requests.
+     */
+    fun loadRequestedEnchantmentsFromConfig(lookup: HolderLookup<Enchantment>) {
+        requestTrades.clear()
+        AddonsConfig.data.requestedEnchantments.forEach { entry ->
+            val id = Identifier.tryParse(entry.enchantmentId) ?: return@forEach
+            val key = ResourceKey.create(Registries.ENCHANTMENT, id)
+            val holder = lookup.get(key).orElse(null) ?: return@forEach
+            requestTrades.add(EnchantRequest(holder, entry.level))
+        }
+    }
 }
 
 data class EnchantRequest(val enchantment: Holder<Enchantment>, val level: Int) {
@@ -53,6 +89,17 @@ data class EnchantRequest(val enchantment: Holder<Enchantment>, val level: Int) 
     fun displayName(): String = EnchantDisplay.name(enchantment, level)
 }
 
+/**
+ * Recovers the registry id backing this Holder so it can be written to
+ * config as a plain string. Holder#unwrapKey() is the standard way to do
+ * this in current Mojang mappings; returns null for a holder that was
+ * never registered (shouldn't happen for anything sourced from a
+ * HolderLookup, but cheap to guard against).
+ */
+fun EnchantRequest.toConfigEntry(): RequestedEnchantmentEntry? {
+    val key = enchantment.unwrapKey().orElse(null) ?: return null
+    return RequestedEnchantmentEntry(key.identifier().toString(), level)
+}
 
 /** Formats an enchantment+level pair for display, e.g. "Sharpness V". */
 object EnchantDisplay {

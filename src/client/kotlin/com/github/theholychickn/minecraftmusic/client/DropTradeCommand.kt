@@ -1,6 +1,5 @@
 package com.github.theholychickn.minecraftmusic.client
 
-import com.github.theholychickn.minecraftmusic.client.core.EnchantRequest
 import com.github.theholychickn.minecraftmusic.client.core.LibrarianParser
 import com.mojang.brigadier.arguments.StringArgumentType
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
@@ -47,5 +46,6 @@ object DropTradeCommand {
 
         val maxLevel = holder.value().maxLevel
         LibrarianParser.requestTrades.removeAll { it.enchantment.value() == holder.value() }
+        LibrarianParser.syncRequestedEnchantmentsToConfig()
     }
 }

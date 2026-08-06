@@ -1,5 +1,6 @@
 package com.github.theholychickn.minecraftmusic.client.hud
 
+import com.github.theholychickn.minecraftmusic.client.config.AddonsConfig
 import com.github.theholychickn.minecraftmusic.client.core.MediaBridge
 import com.github.theholychickn.minecraftmusic.client.data.PlaybackStatus
 import com.mojang.authlib.minecraft.client.MinecraftClient
@@ -14,6 +15,8 @@ import net.minecraft.resources.Identifier
  * Renders the current track at the very top-center of the screen: title on
  * the first line (scrolling marquee-style if it doesn't fit a fixed-width
  * box), artist smaller/dimmer underneath.
+ *
+ * Gated on AddonsConfig.data.renderMusicGui — toggled from AddonsConfigScreen.
  *
  * API NOTES (verify against 26.1.2 decompile — these are the standard
  * modern Mojang-mapping shapes but param order / method presence has
@@ -44,12 +47,14 @@ object MusicHud {
     fun register() {
         HudElementRegistry.attachElementBefore(
             VanillaHudElements.CHAT,
-            Identifier.fromNamespaceAndPath("music-player-client", "now_playing"),
+            Identifier.fromNamespaceAndPath("theholychicknaddons", "now_playing"),
             HudElement { guiGraphics, _ -> renderNowPlaying(guiGraphics) }
         )
     }
 
     private fun renderNowPlaying(graphics: GuiGraphicsExtractor) {
+        if (!AddonsConfig.data.renderMusicGui) return
+
         val track = MediaBridge.current()
         if (track.status == PlaybackStatus.UNKNOWN || track.title.isEmpty()) {
             lastTitle = null
@@ -103,4 +108,3 @@ object MusicHud {
         }
     }
 }
-
